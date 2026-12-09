@@ -22,4 +22,6 @@ GitHub-app → deze repo → **Actions** → **Instagram posten** → **Run work
 
 ## Sleutel
 
-De sleutel is 60 dagen geldig. **Instagram-sleutel verlengen** draait op de 1e en de 15e van elke maand.
+De sleutel komt uit de Meta-app `degolfbelg-poster` (Unified login, system-user token) en verloopt niet.
+**Instagram-sleutel controleren** kijkt elke maandag (en bij elke push) of hij nog werkt. Wordt die rood,
+maak dan in het Meta App Dashboard een nieuwe sleutel en zet hem opnieuw als `INSTAGRAM_TOKEN`.

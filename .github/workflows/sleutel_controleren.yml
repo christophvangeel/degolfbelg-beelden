@@ -3,6 +3,8 @@ name: Instagram-sleutel controleren
 # Kijkt alleen of de sleutel werkt en voor welk account. Post niets.
 on:
   push:
+  schedule:
+    - cron: "17 5 * * 1"   # elke maandag
   workflow_dispatch:
 
 permissions:
