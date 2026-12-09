@@ -1,0 +1,60 @@
+name: Instagram posten
+
+on:
+  workflow_dispatch:
+    inputs:
+      map:
+        description: "Postmap, bv. posts/2026-12-10_pieters"
+        required: true
+      publiceer:
+        description: "Echt posten op @degolfbelg (uit = alleen proefdraai)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-posten
+  cancel-in-progress: false
+
+jobs:
+  posten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+      MAP: ${{ inputs.map }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install --quiet pillow
+      - name: Al gepost?
+        run: |
+          if [ -f "$MAP/gepost.txt" ]; then
+            echo "::error::Deze post staat al online: $(cat "$MAP/gepost.txt")"
+            exit 1
+          fi
+      - name: Proefdraai
+        run: python3 instagram_post.py "$MAP"
+      - name: JPEG's openbaar zetten
+        if: ${{ inputs.publiceer }}
+        id: jpg
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$MAP/jpg"
+          git diff --cached --quiet || git commit -m "JPEG's voor $MAP"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Posten op Instagram
+        if: ${{ inputs.publiceer }}
+        env:
+          BEELD_BASIS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.jpg.outputs.sha }}/${{ inputs.map }}
+        run: python3 instagram_post.py "$MAP" --publiceer | tee uitvoer.txt
+      - name: Bewaren dat het gepost is
+        if: ${{ inputs.publiceer }}
+        run: |
+          grep '^Gepost:' uitvoer.txt | sed 's/^Gepost: //' > "$MAP/gepost.txt"
+          git add "$MAP/gepost.txt"
+          git commit -m "Gepost: $MAP"
+          git push
