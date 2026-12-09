@@ -1,0 +1,22 @@
+name: Instagram-sleutel controleren
+
+# Kijkt alleen of de sleutel werkt en voor welk account. Post niets.
+on:
+  push:
+  schedule:
+    - cron: "17 5 * * 1"   # elke maandag
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controleren:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+      IG_USER_ID: "17841473592750541"
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 instagram_post.py . --alleen-sleutel
