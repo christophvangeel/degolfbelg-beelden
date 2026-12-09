@@ -25,6 +25,7 @@ jobs:
     env:
       INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
       MAP: ${{ inputs.map }}
+      IG_USER_ID: "17841473592750541"
     steps:
       - uses: actions/checkout@v5
       - run: pip install --quiet pillow

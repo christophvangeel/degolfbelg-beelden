@@ -29,7 +29,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-API = "https://graph.instagram.com/v26.0"
+IG_API = "https://graph.instagram.com/v26.0"
+FB_API = "https://graph.facebook.com/v26.0"
+API = IG_API  # wordt in kies_api() gezet op basis van het soort sleutel
 MAX_SLIDES = 10
 MAX_BIJSCHRIFT = 2200
 MAX_BYTES = 8 * 1024 * 1024
@@ -54,6 +56,22 @@ def api(methode, pad, token, **params):
     except urllib.error.HTTPError as e:
         tekst = e.read().decode(errors="replace")
         fout(f"Instagram API {methode} {pad}: HTTP {e.code}: {tekst}")
+
+
+def kies_api(token):
+    """Instagram-login-sleutels (IG...) gaan naar graph.instagram.com, Facebook-sleutels (EAA...) naar
+    graph.facebook.com. Geeft het Instagram-account-id terug waarop gepost wordt."""
+    global API
+    if token.startswith("EAA"):
+        API = FB_API
+        ig_id = os.environ.get("IG_USER_ID", "").strip()
+        if not ig_id:
+            fout("Facebook-sleutel: IG_USER_ID ontbreekt")
+        info = api("GET", ig_id, token, fields="username")
+        return ig_id, info.get("username")
+    API = IG_API
+    ik = api("GET", "me", token, fields="user_id,username")
+    return ik.get("user_id"), ik.get("username")
 
 
 def slides_zoeken(map_):
@@ -132,6 +150,7 @@ def wacht_op_container(cid, token):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("postmap")
+    ap.add_argument("--alleen-sleutel", action="store_true", help="alleen controleren of de sleutel werkt")
     ap.add_argument("--publiceer", action="store_true", help="echt posten (zonder: alleen proefdraai)")
     args = ap.parse_args()
 
@@ -143,16 +162,18 @@ def main():
         fout(f"map {map_} bestaat niet")
 
     bijschrift_pad = map_ / "bijschrift.txt"
-    if not bijschrift_pad.exists():
+    if not args.alleen_sleutel and not bijschrift_pad.exists():
         fout("bijschrift.txt ontbreekt")
-    bijschrift = bijschrift_pad.read_text(encoding="utf-8").strip()
+    bijschrift = bijschrift_pad.read_text(encoding="utf-8").strip() if bijschrift_pad.exists() else ""
     if len(bijschrift) > MAX_BIJSCHRIFT:
         fout(f"bijschrift is {len(bijschrift)} tekens, max. {MAX_BIJSCHRIFT}")
     if bijschrift.count("#") > 30:
         fout("meer dan 30 hashtags")
 
-    ik = api("GET", "me", token, fields="user_id,username")
-    print(f"Account: @{ik.get('username')} ({ik.get('user_id')})")
+    ig_id, naam = kies_api(token)
+    print(f"Account: @{naam} ({ig_id}) via {API}")
+    if args.alleen_sleutel:
+        return
 
     beelden = slides_zoeken(map_)
     print(f"{len(beelden)} slide(s):")
@@ -172,19 +193,19 @@ def main():
         print(f"  openbaar: {url}")
 
     if len(urls) == 1:
-        c = api("POST", "me/media", token, image_url=urls[0], caption=bijschrift)
+        c = api("POST", f"{ig_id}/media", token, image_url=urls[0], caption=bijschrift)
         container = c["id"]
     else:
         kinderen = []
         for url in urls:
-            k = api("POST", "me/media", token, image_url=url, is_carousel_item="true")
+            k = api("POST", f"{ig_id}/media", token, image_url=url, is_carousel_item="true")
             wacht_op_container(k["id"], token)
             kinderen.append(k["id"])
-        c = api("POST", "me/media", token, media_type="CAROUSEL", children=",".join(kinderen), caption=bijschrift)
+        c = api("POST", f"{ig_id}/media", token, media_type="CAROUSEL", children=",".join(kinderen), caption=bijschrift)
         container = c["id"]
     wacht_op_container(container, token)
 
-    post = api("POST", "me/media_publish", token, creation_id=container)
+    post = api("POST", f"{ig_id}/media_publish", token, creation_id=container)
     info = api("GET", post["id"], token, fields="permalink,timestamp")
     print(f"Gepost: {info.get('permalink')} ({info.get('timestamp')})")
     uit = os.environ.get("GITHUB_STEP_SUMMARY")
