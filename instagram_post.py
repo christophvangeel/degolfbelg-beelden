@@ -8,6 +8,9 @@ Gebruik:
 Een postmap bevat:
     1_*.png, 2_*.png, ...   de slides, in volgorde (1 bestand = gewone post, 2 tot 10 = carrousel)
     bijschrift.txt          het bijschrift
+    bijschrift_slide_N.txt  optioneel: eigen bijschrift voor slide N (test: Instagram-functie
+                            "meerdere bijschriften"; niet gedocumenteerd in de API, valt terug op
+                            een gewone carrousel als de API het weigert)
 
 Omgevingsvariabelen:
     INSTAGRAM_TOKEN   sleutel uit het Meta App Dashboard (60 dagen geldig)
@@ -56,6 +59,18 @@ def api(methode, pad, token, **params):
     except urllib.error.HTTPError as e:
         tekst = e.read().decode(errors="replace")
         fout(f"Instagram API {methode} {pad}: HTTP {e.code}: {tekst}")
+
+
+def api_probeer(pad, token, **params):
+    """Zoals api(POST), maar geeft None terug in plaats van te stoppen bij een fout."""
+    params["access_token"] = token
+    req = urllib.request.Request(f"{API}/{pad}", data=urllib.parse.urlencode(params).encode(), method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        print(f"  API weigerde: HTTP {e.code}: {e.read().decode(errors='replace')}")
+        return None
 
 
 def kies_api(token):
@@ -179,6 +194,15 @@ def main():
     print(f"{len(beelden)} slide(s):")
     jpegs = naar_jpeg(beelden, map_ / "jpg")
     print(f"Bijschrift ({len(bijschrift)} tekens):\n---\n{bijschrift}\n---")
+    per_slide = {}
+    for i in range(1, len(beelden) + 1):
+        p = map_ / f"bijschrift_slide_{i}.txt"
+        if p.exists():
+            t = p.read_text(encoding="utf-8").strip()
+            if len(t) > MAX_BIJSCHRIFT:
+                fout(f"{p.name} is {len(t)} tekens, max. {MAX_BIJSCHRIFT}")
+            per_slide[i] = t
+            print(f"Bijschrift slide {i} ({len(t)} tekens)")
 
     if not args.publiceer:
         print("Proefdraai: alles in orde, niets gepost.")
@@ -197,8 +221,13 @@ def main():
         container = c["id"]
     else:
         kinderen = []
-        for url in urls:
-            k = api("POST", f"{ig_id}/media", token, image_url=url, is_carousel_item="true")
+        for i, url in enumerate(urls, 1):
+            k = None
+            if i in per_slide:
+                k = api_probeer(f"{ig_id}/media", token, image_url=url, is_carousel_item="true", caption=per_slide[i])
+                print(f"  slide {i}: bijschrift per slide {'aanvaard door API' if k else 'geweigerd, zonder verder'}")
+            if not k:
+                k = api("POST", f"{ig_id}/media", token, image_url=url, is_carousel_item="true")
             wacht_op_container(k["id"], token)
             kinderen.append(k["id"])
         c = api("POST", f"{ig_id}/media", token, media_type="CAROUSEL", children=",".join(kinderen), caption=bijschrift)
@@ -208,6 +237,13 @@ def main():
     post = api("POST", f"{ig_id}/media_publish", token, creation_id=container)
     info = api("GET", post["id"], token, fields="permalink,timestamp")
     print(f"Gepost: {info.get('permalink')} ({info.get('timestamp')})")
+    if per_slide and len(urls) > 1:
+        try:
+            kids = api("GET", f"{post['id']}/children", token, fields="id,caption")
+            for n, kid in enumerate(kids.get("data", []), 1):
+                print(f"  controle slide {n}: caption={kid.get('caption')!r}")
+        except SystemExit:
+            print("  controle van de bijschriften per slide lukte niet (post staat wel online)")
     uit = os.environ.get("GITHUB_STEP_SUMMARY")
     if uit:
         with open(uit, "a", encoding="utf-8") as f:
