@@ -8,9 +8,12 @@ Gebruik:
 Een postmap bevat:
     1_*.png, 2_*.png, ...   de slides, in volgorde (1 bestand = gewone post, 2 tot 10 = carrousel)
     bijschrift.txt          het bijschrift
-    bijschrift_slide_N.txt  optioneel: eigen bijschrift voor slide N (test: Instagram-functie
-                            "meerdere bijschriften"; niet gedocumenteerd in de API, valt terug op
-                            een gewone carrousel als de API het weigert)
+    bijschrift_slide_N.txt  optioneel: eigen bijschrift voor slide N (Instagram-functie
+                            "meerdere bijschriften"; de API aanvaardt het maar toont het nog niet,
+                            valt terug op een gewone carrousel als de API het weigert)
+    tags.json               (optioneel) personen taggen per slide, bv.
+                            {"1": [{"username": "sophiebert", "x": 0.5, "y": 0.2}], "2": ["sophiebert"]}
+                            x/y (0-1) = plek op de slide; alleen een naam = midden bovenaan.
 
 Omgevingsvariabelen:
     INSTAGRAM_TOKEN   sleutel uit het Meta App Dashboard (60 dagen geldig)
@@ -122,6 +125,37 @@ def naar_jpeg(beelden, uitmap):
     return jpegs
 
 
+def tags_lezen(map_, aantal):
+    """Leest tags.json en geeft per slide (1..aantal) een lijst {username, x, y} terug."""
+    import re
+
+    pad = map_ / "tags.json"
+    if not pad.exists():
+        return {}
+    try:
+        ruw = json.loads(pad.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        fout(f"tags.json is geen geldige JSON: {e}")
+    uit = {}
+    for sleutel, lijst_ in ruw.items():
+        if not str(sleutel).isdigit() or not 1 <= int(sleutel) <= aantal:
+            fout(f"tags.json: slide {sleutel!r} bestaat niet (er zijn {aantal} slides)")
+        tags = []
+        for t in lijst_:
+            t = {"username": t} if isinstance(t, str) else dict(t)
+            naam = str(t.get("username", "")).lstrip("@").strip()
+            if not re.fullmatch(r"[A-Za-z0-9._]{1,30}", naam):
+                fout(f"tags.json: ongeldige Instagram-naam {naam!r}")
+            x, y = float(t.get("x", 0.5)), float(t.get("y", 0.15))
+            if not (0 <= x <= 1 and 0 <= y <= 1):
+                fout(f"tags.json: x/y voor @{naam} moeten tussen 0 en 1 liggen")
+            tags.append({"username": naam, "x": round(x, 3), "y": round(y, 3)})
+        if len(tags) > 20:
+            fout(f"tags.json: max. 20 tags per slide (slide {sleutel})")
+        uit[int(sleutel)] = tags
+    return uit
+
+
 def litterbox(pad):
     """Zet een bestand 1 uur openbaar online bij Litterbox en geef de URL terug."""
     import subprocess
@@ -203,6 +237,9 @@ def main():
                 fout(f"{p.name} is {len(t)} tekens, max. {MAX_BIJSCHRIFT}")
             per_slide[i] = t
             print(f"Bijschrift slide {i} ({len(t)} tekens)")
+    tags = tags_lezen(map_, len(jpegs))
+    for nr, lijst_ in sorted(tags.items()):
+        print(f"  tags slide {nr}: " + ", ".join(f"@{t['username']}" for t in lijst_))
 
     if not args.publiceer:
         print("Proefdraai: alles in orde, niets gepost.")
@@ -217,17 +254,20 @@ def main():
         print(f"  openbaar: {url}")
 
     if len(urls) == 1:
-        c = api("POST", f"{ig_id}/media", token, image_url=urls[0], caption=bijschrift)
+        extra = {"user_tags": json.dumps(tags[1])} if tags.get(1) else {}
+        c = api("POST", f"{ig_id}/media", token, image_url=urls[0], caption=bijschrift, **extra)
         container = c["id"]
     else:
         kinderen = []
         for i, url in enumerate(urls, 1):
+            extra = {"user_tags": json.dumps(tags[i])} if tags.get(i) else {}
             k = None
             if i in per_slide:
-                k = api_probeer(f"{ig_id}/media", token, image_url=url, is_carousel_item="true", caption=per_slide[i])
+                k = api_probeer(f"{ig_id}/media", token, image_url=url, is_carousel_item="true",
+                                caption=per_slide[i], **extra)
                 print(f"  slide {i}: bijschrift per slide {'aanvaard door API' if k else 'geweigerd, zonder verder'}")
             if not k:
-                k = api("POST", f"{ig_id}/media", token, image_url=url, is_carousel_item="true")
+                k = api("POST", f"{ig_id}/media", token, image_url=url, is_carousel_item="true", **extra)
             wacht_op_container(k["id"], token)
             kinderen.append(k["id"])
         c = api("POST", f"{ig_id}/media", token, media_type="CAROUSEL", children=",".join(kinderen), caption=bijschrift)
