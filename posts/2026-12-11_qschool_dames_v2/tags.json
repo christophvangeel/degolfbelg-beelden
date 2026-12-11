@@ -1,6 +1,5 @@
 {
-  "1": [{"username": "sophie_bertx", "x": 0.25, "y": 0.73}, {"username": "emma.defleur.golf", "x": 0.25, "y": 0.79}, {"username": "verhoeven_elsie", "x": 0.25, "y": 0.85}],
+  "1": [{"username": "sophie_bertx", "x": 0.25, "y": 0.73}, {"username": "emma.defleur.golf", "x": 0.25, "y": 0.79}],
   "2": [{"username": "sophie_bertx", "x": 0.3, "y": 0.2}],
-  "3": [{"username": "emma.defleur.golf", "x": 0.3, "y": 0.2}],
-  "4": [{"username": "verhoeven_elsie", "x": 0.3, "y": 0.2}]
+  "3": [{"username": "emma.defleur.golf", "x": 0.3, "y": 0.2}]
 }
