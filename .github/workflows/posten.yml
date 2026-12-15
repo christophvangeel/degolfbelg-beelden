@@ -49,6 +49,7 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Posten op Instagram
         if: ${{ inputs.publiceer }}
+        shell: bash   # met pipefail: een fout van het script mag niet verdwijnen achter tee
         env:
           BEELD_BASIS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.jpg.outputs.sha }}/${{ inputs.map }}
         run: python3 instagram_post.py "$MAP" --publiceer | tee uitvoer.txt
@@ -56,6 +57,7 @@ jobs:
         if: ${{ inputs.publiceer }}
         run: |
           grep '^Gepost:' uitvoer.txt | sed 's/^Gepost: //' > "$MAP/gepost.txt"
+          test -s "$MAP/gepost.txt" || { echo "::error::Geen link gevonden, niet als gepost bewaard"; exit 1; }
           git add "$MAP/gepost.txt"
           git commit -m "Gepost: $MAP"
           git push
