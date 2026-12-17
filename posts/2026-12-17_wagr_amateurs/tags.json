@@ -50,5 +50,47 @@
    "x": 0.25,
    "y": 0.822
   }
+ ],
+ "2": [
+  {
+   "username": "jarnotollenaere",
+   "x": 0.25,
+   "y": 0.35
+  },
+  {
+   "username": "arthurhaghedooren_golf",
+   "x": 0.25,
+   "y": 0.393
+  },
+  {
+   "username": "hugo_duqaine",
+   "x": 0.25,
+   "y": 0.436
+  },
+  {
+   "username": "skeet_james04",
+   "x": 0.25,
+   "y": 0.479
+  },
+  {
+   "username": "loicgoethals_golf",
+   "x": 0.25,
+   "y": 0.521
+  },
+  {
+   "username": "julien_dulait_golf",
+   "x": 0.25,
+   "y": 0.564
+  },
+  {
+   "username": "arthurestas",
+   "x": 0.25,
+   "y": 0.607
+  },
+  {
+   "username": "pieterjanssen_golf",
+   "x": 0.25,
+   "y": 0.65
+  }
  ]
 }
