@@ -23,19 +23,17 @@ GitHub-app → deze repo → **Actions** → **Instagram posten** → **Run work
 - `publiceer` aan: zet de JPEG's online, post op Instagram en bewaart de link in `gepost.txt`
   (zo kan dezelfde post nooit twee keer online gaan; de Franse link komt in `fr/gepost.txt`)
 
-Zolang de repo-variabele `IG_USER_ID_FR` niet bestaat, post `beide` alleen in het Nederlands.
+Zolang `IG_USER_ID_FR` (variabele) en `INSTAGRAM_TOKEN_FR` (secret) allebei ontbreken, post `beide` alleen in het Nederlands.
 
 ## Frans account @degolfbelg_fr koppelen
 
-1. Instagram-account `degolfbelg_fr` aanmaken en omzetten naar een professioneel account (bedrijf).
-2. Een Facebook-pagina (bv. "Degolfbelg FR") maken en het account eraan koppelen.
-3. In het bedrijfsportfolio "Degolfbelg": de pagina en het Instagram-account toevoegen en ze allebei
-   toewijzen aan de system user van `degolfbelg-poster` (volledige controle). De sleutel blijft dezelfde.
-4. Actions → **Instagram-sleutel controleren** → Run: de stap "@degolfbelg_fr" toont het id van het account.
-5. Settings → Secrets and variables → Actions → **Variables** → `IG_USER_ID_FR` = dat id.
+Zoals bij @degolfbelg (Unified login, zonder Facebook-pagina):
 
-## Sleutel
+1. Instagram-account `degolfbelg_fr` aanmaken, professioneel maken (creator of bedrijf).
+2. Meta App Dashboard → `degolfbelg-poster` → App-rollen: `degolfbelg_fr` als **Instagram Tester** toevoegen en de
+   uitnodiging aanvaarden in Instagram (Instellingen → Apps en websites → Uitnodigingen voor testers).
+3. In de app bij de Instagram-API-instellingen **Generate token** voor `degolfbelg_fr` en die sleutel als secret
+   `INSTAGRAM_TOKEN_FR` in deze repo zetten.
+4. **Instagram-sleutel controleren** draaien: de stap "@degolfbelg_fr" toont het account en zijn id.
 
-De sleutel komt uit de Meta-app `degolfbelg-poster` (Unified login, system-user token) en verloopt niet.
-**Instagram-sleutel controleren** kijkt elke maandag (en bij elke push) of hij nog werkt. Wordt die rood,
-maak dan in het Meta App Dashboard een nieuwe sleutel en zet hem opnieuw als `INSTAGRAM_TOKEN`.
+Met een Facebook-sleutel (EAA...) is ook de repo-variabele `IG_USER_ID_FR` nodig; met een Instagram-sleutel (IG...) niet.

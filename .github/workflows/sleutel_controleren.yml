@@ -17,13 +17,17 @@ jobs:
     env:
       INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
       IG_ID_FR: ${{ vars.IG_USER_ID_FR }}
+      TOKEN_FR: ${{ secrets.INSTAGRAM_TOKEN_FR }}
     steps:
       - uses: actions/checkout@v5
       - name: "@degolfbelg (NL)"
         run: IG_USER_ID=17841473592750541 python3 instagram_post.py . --alleen-sleutel
       - name: "@degolfbelg_fr (FR)"
         run: |
-          if [ -z "$IG_ID_FR" ]; then
+          if [ -n "$TOKEN_FR" ]; then
+            # Eigen FR-sleutel: toont ook het account-id
+            INSTAGRAM_TOKEN="$TOKEN_FR" IG_USER_ID="$IG_ID_FR" python3 instagram_post.py . --alleen-sleutel
+          elif [ -z "$IG_ID_FR" ]; then
             echo "IG_USER_ID_FR is nog niet ingesteld. Accounts waar de sleutel bij kan:"
             python3 instagram_post.py . --accounts || echo "Accounts tonen lukte niet (geen fout voor NL)"
           else

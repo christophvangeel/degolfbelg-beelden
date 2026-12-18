@@ -29,6 +29,8 @@ jobs:
     timeout-minutes: 20
     env:
       INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+      # Eigen sleutel voor @degolfbelg_fr (optioneel; leeg = dezelfde sleutel als NL).
+      TOKEN_FR: ${{ secrets.INSTAGRAM_TOKEN_FR }}
       MAP: ${{ inputs.map }}
       TAAL: ${{ inputs.taal }}
       IG_ID_NL: "17841473592750541"
@@ -49,9 +51,9 @@ jobs:
             fi
           fi
           if [ "$TAAL" != nl ]; then
-            if [ -z "$IG_ID_FR" ]; then
-              if [ "$TAAL" = fr ]; then echo "::error::Repo-variabele IG_USER_ID_FR ontbreekt"; exit 1; fi
-              echo "::warning::@degolfbelg_fr is nog niet ingesteld (IG_USER_ID_FR), alleen NL"
+            if [ -z "$IG_ID_FR" ] && [ -z "$TOKEN_FR" ]; then
+              if [ "$TAAL" = fr ]; then echo "::error::IG_USER_ID_FR en INSTAGRAM_TOKEN_FR ontbreken"; exit 1; fi
+              echo "::warning::@degolfbelg_fr is nog niet ingesteld, alleen NL"
             elif [ ! -d "$MAP/fr" ]; then
               echo "::error::$MAP/fr ontbreekt. Kies taal = nl om alleen in het Nederlands te posten."; exit 1
             elif [ -f "$MAP/fr/gepost.txt" ]; then
@@ -69,9 +71,9 @@ jobs:
           TALEN: ${{ steps.talen.outputs.lijst }}
         run: |
           for t in $TALEN; do
-            if [ "$t" = nl ]; then d="$MAP"; id="$IG_ID_NL"; else d="$MAP/fr"; id="$IG_ID_FR"; fi
+            if [ "$t" = nl ]; then d="$MAP"; id="$IG_ID_NL"; tok="$INSTAGRAM_TOKEN"; else d="$MAP/fr"; id="$IG_ID_FR"; tok="${TOKEN_FR:-$INSTAGRAM_TOKEN}"; fi
             echo "===== $t: $d ====="
-            IG_USER_ID="$id" python3 instagram_post.py "$d"
+            INSTAGRAM_TOKEN="$tok" IG_USER_ID="$id" python3 instagram_post.py "$d"
           done
       - name: JPEG's openbaar zetten
         if: ${{ inputs.publiceer }}
@@ -94,9 +96,9 @@ jobs:
           BASIS: https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.jpg.outputs.sha }}
         run: |
           for t in $TALEN; do
-            if [ "$t" = nl ]; then d="$MAP"; id="$IG_ID_NL"; else d="$MAP/fr"; id="$IG_ID_FR"; fi
+            if [ "$t" = nl ]; then d="$MAP"; id="$IG_ID_NL"; tok="$INSTAGRAM_TOKEN"; else d="$MAP/fr"; id="$IG_ID_FR"; tok="${TOKEN_FR:-$INSTAGRAM_TOKEN}"; fi
             echo "===== $t: $d ====="
-            IG_USER_ID="$id" BEELD_BASIS_URL="$BASIS/$d" python3 instagram_post.py "$d" --publiceer | tee uitvoer.txt
+            INSTAGRAM_TOKEN="$tok" IG_USER_ID="$id" BEELD_BASIS_URL="$BASIS/$d" python3 instagram_post.py "$d" --publiceer | tee uitvoer.txt
             test "${PIPESTATUS[0]}" -eq 0
             # Meteen bewaren, zodat een fout bij de volgende taal deze post nooit opnieuw laat posten.
             grep '^Gepost:' uitvoer.txt | sed 's/^Gepost: //' > "$d/gepost.txt"
