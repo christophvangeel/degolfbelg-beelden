@@ -7,9 +7,14 @@ on:
         description: "Postmap, bv. posts/2026-12-10_pieters"
         required: true
       publiceer:
-        description: "Echt posten op @degolfbelg (uit = alleen proefdraai)"
+        description: "Echt posten (uit = alleen proefdraai)"
         type: boolean
         default: false
+      taal:
+        description: "beide = @degolfbelg (NL) en @degolfbelg_fr (FR, uit de submap fr/)"
+        type: choice
+        options: [beide, nl, fr]
+        default: beide
 
 permissions:
   contents: write
@@ -21,41 +26,81 @@ concurrency:
 jobs:
   posten:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
       MAP: ${{ inputs.map }}
-      IG_USER_ID: "17841473592750541"
+      TAAL: ${{ inputs.taal }}
+      IG_ID_NL: "17841473592750541"
+      # Id van @degolfbelg_fr: repo-variabele (Settings > Secrets and variables > Actions > Variables).
+      IG_ID_FR: ${{ vars.IG_USER_ID_FR }}
     steps:
       - uses: actions/checkout@v5
       - run: pip install --quiet pillow
-      - name: Al gepost?
+      - name: Welke accounts?
+        id: talen
         run: |
-          if [ -f "$MAP/gepost.txt" ]; then
-            echo "::error::Deze post staat al online: $(cat "$MAP/gepost.txt")"
-            exit 1
+          talen=""
+          if [ "$TAAL" != fr ]; then
+            if [ -f "$MAP/gepost.txt" ]; then
+              echo "::notice::NL staat al online: $(cat "$MAP/gepost.txt")"
+            else
+              talen="nl"
+            fi
           fi
+          if [ "$TAAL" != nl ]; then
+            if [ -z "$IG_ID_FR" ]; then
+              if [ "$TAAL" = fr ]; then echo "::error::Repo-variabele IG_USER_ID_FR ontbreekt"; exit 1; fi
+              echo "::warning::@degolfbelg_fr is nog niet ingesteld (IG_USER_ID_FR), alleen NL"
+            elif [ ! -d "$MAP/fr" ]; then
+              echo "::error::$MAP/fr ontbreekt. Kies taal = nl om alleen in het Nederlands te posten."; exit 1
+            elif [ -f "$MAP/fr/gepost.txt" ]; then
+              echo "::notice::FR staat al online: $(cat "$MAP/fr/gepost.txt")"
+            else
+              talen="$talen fr"
+            fi
+          fi
+          talen=$(echo $talen)
+          if [ -z "$talen" ]; then echo "::error::Niets te posten: alles staat al online"; exit 1; fi
+          echo "Te posten: $talen"
+          echo "lijst=$talen" >> "$GITHUB_OUTPUT"
       - name: Proefdraai
-        run: python3 instagram_post.py "$MAP"
+        env:
+          TALEN: ${{ steps.talen.outputs.lijst }}
+        run: |
+          for t in $TALEN; do
+            if [ "$t" = nl ]; then d="$MAP"; id="$IG_ID_NL"; else d="$MAP/fr"; id="$IG_ID_FR"; fi
+            echo "===== $t: $d ====="
+            IG_USER_ID="$id" python3 instagram_post.py "$d"
+          done
       - name: JPEG's openbaar zetten
         if: ${{ inputs.publiceer }}
         id: jpg
+        env:
+          TALEN: ${{ steps.talen.outputs.lijst }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$MAP/jpg"
-          git diff --cached --quiet || git commit -m "JPEG's voor $MAP"
+          for t in $TALEN; do
+            if [ "$t" = nl ]; then git add "$MAP/jpg"; else git add "$MAP/fr/jpg"; fi
+          done
+          git diff --cached --quiet || git commit -m "JPEG's voor $MAP ($TALEN)"
           git push
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Posten op Instagram
         if: ${{ inputs.publiceer }}
         env:
-          BEELD_BASIS_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.jpg.outputs.sha }}/${{ inputs.map }}
-        run: python3 instagram_post.py "$MAP" --publiceer | tee uitvoer.txt
-      - name: Bewaren dat het gepost is
-        if: ${{ inputs.publiceer }}
+          TALEN: ${{ steps.talen.outputs.lijst }}
+          BASIS: https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.jpg.outputs.sha }}
         run: |
-          grep '^Gepost:' uitvoer.txt | sed 's/^Gepost: //' > "$MAP/gepost.txt"
-          git add "$MAP/gepost.txt"
-          git commit -m "Gepost: $MAP"
-          git push
+          for t in $TALEN; do
+            if [ "$t" = nl ]; then d="$MAP"; id="$IG_ID_NL"; else d="$MAP/fr"; id="$IG_ID_FR"; fi
+            echo "===== $t: $d ====="
+            IG_USER_ID="$id" BEELD_BASIS_URL="$BASIS/$d" python3 instagram_post.py "$d" --publiceer | tee uitvoer.txt
+            test "${PIPESTATUS[0]}" -eq 0
+            # Meteen bewaren, zodat een fout bij de volgende taal deze post nooit opnieuw laat posten.
+            grep '^Gepost:' uitvoer.txt | sed 's/^Gepost: //' > "$d/gepost.txt"
+            git add "$d/gepost.txt"
+            git commit -m "Gepost ($t): $d"
+            git push
+          done

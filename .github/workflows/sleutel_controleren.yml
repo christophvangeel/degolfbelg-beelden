@@ -1,6 +1,6 @@
 name: Instagram-sleutel controleren
 
-# Kijkt alleen of de sleutel werkt en voor welk account. Post niets.
+# Kijkt alleen of de sleutel werkt en voor welke accounts. Post niets.
 on:
   push:
   schedule:
@@ -16,7 +16,16 @@ jobs:
     timeout-minutes: 5
     env:
       INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
-      IG_USER_ID: "17841473592750541"
+      IG_ID_FR: ${{ vars.IG_USER_ID_FR }}
     steps:
       - uses: actions/checkout@v5
-      - run: python3 instagram_post.py . --alleen-sleutel
+      - name: "@degolfbelg (NL)"
+        run: IG_USER_ID=17841473592750541 python3 instagram_post.py . --alleen-sleutel
+      - name: "@degolfbelg_fr (FR)"
+        run: |
+          if [ -z "$IG_ID_FR" ]; then
+            echo "IG_USER_ID_FR is nog niet ingesteld. Accounts waar de sleutel bij kan:"
+            python3 instagram_post.py . --accounts || echo "Accounts tonen lukte niet (geen fout voor NL)"
+          else
+            IG_USER_ID="$IG_ID_FR" python3 instagram_post.py . --alleen-sleutel
+          fi
