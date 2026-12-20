@@ -34,8 +34,8 @@ jobs:
       MAP: ${{ inputs.map }}
       TAAL: ${{ inputs.taal }}
       IG_ID_NL: "17841473592750541"
-      # Id van @degolfbelg_fr: repo-variabele (Settings > Secrets and variables > Actions > Variables).
-      IG_ID_FR: ${{ vars.IG_USER_ID_FR }}
+      # Id van @degolfbelg_fr (te overschrijven met de repo-variabele IG_USER_ID_FR).
+      IG_ID_FR: ${{ vars.IG_USER_ID_FR || '17841463798141550' }}
     steps:
       - uses: actions/checkout@v5
       - run: pip install --quiet pillow

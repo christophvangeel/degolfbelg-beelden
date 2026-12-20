@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 5
     env:
       INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
-      IG_ID_FR: ${{ vars.IG_USER_ID_FR }}
+      IG_ID_FR: ${{ vars.IG_USER_ID_FR || '17841463798141550' }}
       TOKEN_FR: ${{ secrets.INSTAGRAM_TOKEN_FR }}
     steps:
       - uses: actions/checkout@v5
