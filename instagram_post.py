@@ -14,6 +14,11 @@ Een postmap bevat:
     tags.json               (optioneel) personen taggen per slide, bv.
                             {"1": [{"username": "sophiebert", "x": 0.5, "y": 0.2}], "2": ["sophiebert"]}
                             x/y (0-1) = plek op de slide; alleen een naam = midden bovenaan.
+    fr/                     (optioneel) dezelfde post in het Frans voor @degolfbelg_fr: eigen slides,
+                            bijschrift.txt en tags.json. Is zelf een postmap; moet evenveel slides hebben.
+
+Accounts zoeken waar de sleutel bij kan (om het id van een nieuw account te vinden):
+    python3 instagram_post.py . --accounts
 
 Omgevingsvariabelen:
     INSTAGRAM_TOKEN   sleutel uit het Meta App Dashboard (60 dagen geldig)
@@ -90,6 +95,25 @@ def kies_api(token):
     API = IG_API
     ik = api("GET", "me", token, fields="user_id,username")
     return ik.get("user_id"), ik.get("username")
+
+
+def accounts_tonen(token):
+    """Toont de Facebook-pagina's en gekoppelde Instagram-accounts waar een EAA-sleutel bij kan."""
+    global API
+    if not token.startswith("EAA"):
+        fout("--accounts werkt alleen met een Facebook-sleutel (EAA...)")
+    API = FB_API
+    r = api("GET", "me/accounts", token, fields="name,instagram_business_account{id,username}", limit="100")
+    gevonden = False
+    for p in r.get("data", []):
+        ig = p.get("instagram_business_account") or {}
+        if ig:
+            gevonden = True
+            print(f"Pagina {p.get('name')!r}: Instagram @{ig.get('username')} = id {ig.get('id')}")
+        else:
+            print(f"Pagina {p.get('name')!r}: geen Instagram-account gekoppeld")
+    if not gevonden:
+        print("Geen Instagram-account gevonden: is de pagina met het account toegewezen aan de system user?")
 
 
 def slides_zoeken(map_):
@@ -200,12 +224,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("postmap")
     ap.add_argument("--alleen-sleutel", action="store_true", help="alleen controleren of de sleutel werkt")
+    ap.add_argument("--accounts", action="store_true", help="Instagram-accounts tonen waar de sleutel bij kan")
     ap.add_argument("--publiceer", action="store_true", help="echt posten (zonder: alleen proefdraai)")
     args = ap.parse_args()
 
     token = os.environ.get("INSTAGRAM_TOKEN", "").strip()
     if not token:
         fout("INSTAGRAM_TOKEN ontbreekt")
+    if args.accounts:
+        accounts_tonen(token)
+        return
     map_ = Path(args.postmap)
     if not map_.is_dir():
         fout(f"map {map_} bestaat niet")
@@ -225,6 +253,10 @@ def main():
         return
 
     beelden = slides_zoeken(map_)
+    if map_.name == "fr":
+        nl = slides_zoeken(map_.parent)
+        if len(nl) != len(beelden):
+            fout(f"Franse versie heeft {len(beelden)} slides, de Nederlandse {len(nl)}")
     print(f"{len(beelden)} slide(s):")
     jpegs = naar_jpeg(beelden, map_ / "jpg")
     print(f"Bijschrift ({len(bijschrift)} tekens):\n---\n{bijschrift}\n---")
