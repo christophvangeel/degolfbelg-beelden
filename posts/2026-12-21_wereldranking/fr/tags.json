@@ -1,2 +1,61 @@
-{"1": [{"username": "adri_ddc", "x": 0.35, "y": 0.40}],
- "2": [{"username": "mderoey", "x": 0.3, "y": 0.375}, {"username": "sophie_bertx", "x": 0.25, "y": 0.465}]}
+{
+ "1": [
+  {
+   "username": "tomdetry",
+   "x": 0.35,
+   "y": 0.35
+  },
+  {
+   "username": "adri_ddc",
+   "x": 0.35,
+   "y": 0.397
+  },
+  {
+   "username": "matthisbesard",
+   "x": 0.35,
+   "y": 0.492
+  },
+  {
+   "username": "jamesmdb",
+   "x": 0.35,
+   "y": 0.539
+  },
+  {
+   "username": "ulenaers.kristof",
+   "x": 0.35,
+   "y": 0.587
+  },
+  {
+   "username": "nicolascolsaerts",
+   "x": 0.35,
+   "y": 0.634
+  },
+  {
+   "username": "nathan_cossement",
+   "x": 0.35,
+   "y": 0.681
+  },
+  {
+   "username": "yentevandoren",
+   "x": 0.35,
+   "y": 0.729
+  },
+  {
+   "username": "32toine",
+   "x": 0.35,
+   "y": 0.776
+  }
+ ],
+ "2": [
+  {
+   "username": "mderoey",
+   "x": 0.3,
+   "y": 0.375
+  },
+  {
+   "username": "sophie_bertx",
+   "x": 0.25,
+   "y": 0.465
+  }
+ ]
+}
