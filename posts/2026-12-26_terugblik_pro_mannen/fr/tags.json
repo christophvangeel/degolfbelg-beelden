@@ -39,23 +39,43 @@
  "2": [
   {
    "username": "adri_ddc",
-   "x": 0.331,
-   "y": 0.361
+   "x": 0.276,
+   "y": 0.338
   },
   {
    "username": "tomdetry",
-   "x": 0.202,
-   "y": 0.487
-  },
-  {
-   "username": "ulenaers.kristof",
-   "x": 0.224,
-   "y": 0.613
+   "x": 0.174,
+   "y": 0.418
   },
   {
    "username": "thomaspietersgolf",
-   "x": 0.219,
-   "y": 0.739
+   "x": 0.187,
+   "y": 0.498
+  },
+  {
+   "username": "ulenaers.kristof",
+   "x": 0.192,
+   "y": 0.578
+  },
+  {
+   "username": "matthisbesard",
+   "x": 0.181,
+   "y": 0.658
+  },
+  {
+   "username": "jamesmdb",
+   "x": 0.233,
+   "y": 0.738
+  },
+  {
+   "username": "yentevandoren",
+   "x": 0.192,
+   "y": 0.818
+  },
+  {
+   "username": "nathan_cossement",
+   "x": 0.211,
+   "y": 0.898
   }
  ]
 }
