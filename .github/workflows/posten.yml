@@ -16,10 +16,10 @@ on:
         options: [beide, nl, fr]
         default: beide
       verhaal:
-        description: "Verhaal (story): ja = na de post, nee = geen, alleen = enkel het verhaal bij een post die al online staat"
+        description: "Verhaal (story): nee = geen, ja = ook een verhaal na de post, alleen = enkel het verhaal bij een post die al online staat"
         type: choice
-        options: [ja, nee, alleen]
-        default: ja
+        options: [nee, ja, alleen]
+        default: nee
 
 permissions:
   contents: write
@@ -38,7 +38,7 @@ jobs:
       TOKEN_FR: ${{ secrets.INSTAGRAM_TOKEN_FR }}
       MAP: ${{ inputs.map }}
       TAAL: ${{ inputs.taal }}
-      VERHAAL: ${{ inputs.verhaal || 'ja' }}
+      VERHAAL: ${{ inputs.verhaal || 'nee' }}
       IG_ID_NL: "17841473592750541"
       # Id van @degolfbelg_fr (te overschrijven met de repo-variabele IG_USER_ID_FR).
       IG_ID_FR: ${{ vars.IG_USER_ID_FR || '17841463798141550' }}
