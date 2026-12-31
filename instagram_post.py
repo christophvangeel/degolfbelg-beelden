@@ -250,12 +250,11 @@ def verhaal_container(ig_id, token, url, namen):
     return c["id"]
 
 
-def verhaal(map_, ig_id, account, token, publiceer):
+def verhaal(map_, ig_id, token, publiceer):
     import verhaal as tekening
 
     beelden = slides_zoeken(map_)
-    taal = "fr" if map_.name == "fr" else "nl"
-    jpg = tekening.maak(beelden[0], map_ / "jpg" / "verhaal.jpg", account, taal, len(beelden))
+    jpg = tekening.maak(beelden[0], map_ / "jpg" / "verhaal.jpg")
     if jpg.stat().st_size > MAX_BYTES:
         fout(f"{jpg.name} is groter dan 8 MB")
     print(f"Verhaal: {jpg} ({jpg.stat().st_size // 1024} KB)")
@@ -316,7 +315,7 @@ def main():
         return
 
     if args.verhaal:
-        verhaal(map_, ig_id, naam, token, args.publiceer)
+        verhaal(map_, ig_id, token, args.publiceer)
         return
 
     beelden = slides_zoeken(map_)

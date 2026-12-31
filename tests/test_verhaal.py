@@ -40,7 +40,7 @@ class Verhaal(unittest.TestCase):
         with mock.patch.multiple(ip, api=api, api_probeer=probeer, wacht_op_url=lambda u: None,
                                  wacht_op_container=lambda c, t: None), \
                 mock.patch.dict(os.environ, {"BEELD_BASIS_URL": "https://x/map"}):
-            ip.verhaal(self.map, "1", "test", "tok", True)
+            ip.verhaal(self.map, "1", "tok", True)
         return verzoeken, publicaties
 
     def test_formaat_en_tags(self):
@@ -64,7 +64,7 @@ class Verhaal(unittest.TestCase):
     def test_proefdraai_plaatst_niets(self):
         with mock.patch.object(ip, "api", side_effect=AssertionError), \
                 mock.patch.object(ip, "api_probeer", side_effect=AssertionError):
-            ip.verhaal(self.map, "1", "test", "tok", False)
+            ip.verhaal(self.map, "1", "tok", False)
 
     def test_swipevak_weg_maar_gemarkeerde_rij_blijft(self):
         kleur = verhaal._rgb(json.loads((verhaal.HIER / "verhaal.json").read_text())["scorekaart"])
