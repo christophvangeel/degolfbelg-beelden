@@ -17,6 +17,11 @@ Een postmap bevat:
     fr/                     (optioneel) dezelfde post in het Frans voor @degolfbelg_fr: eigen slides,
                             bijschrift.txt en tags.json. Is zelf een postmap; moet evenveel slides hebben.
 
+Verhaal (story) bij een post: slide 1 in staand formaat, met alle spelers uit tags.json vermeld:
+    python3 instagram_post.py posts/2026-12-10_pieters --verhaal              # tekent jpg/verhaal.jpg, plaatst niets
+    python3 instagram_post.py posts/2026-12-10_pieters --verhaal --publiceer  # plaatst alleen het verhaal
+Een eigen beeld: zet verhaal.png (1080x1920) in de postmap. De API kan geen link, poll of locatie toevoegen.
+
 Accounts zoeken waar de sleutel bij kan (om het id van een nieuw account te vinden):
     python3 instagram_post.py . --accounts
 
@@ -220,12 +225,70 @@ def wacht_op_container(cid, token):
     fout(f"container {cid} werd niet klaar")
 
 
+def verhaal_tags(tags):
+    """Alle getagde accounts van de post, elk één keer, in volgorde van de slides (zonder plek: hoeft niet bij verhalen)."""
+    namen = []
+    for _, lijst_ in sorted(tags.items()):
+        for t in lijst_:
+            if t["username"].lower() not in (n.lower() for n in namen):
+                namen.append(t["username"])
+    if len(namen) > 20:
+        print(f"  LET OP: {len(namen)} accounts, alleen de eerste 20 worden in het verhaal vermeld")
+    return namen[:20]
+
+
+def verhaal_container(ig_id, token, url, namen):
+    """Maakt de verhaal-container klaar; None als Instagram hem weigert (bv. door een tag)."""
+    extra = {"user_tags": json.dumps([{"username": n} for n in namen])} if namen else {}
+    c = api_probeer(f"{ig_id}/media", token, media_type="STORIES", image_url=url, **extra)
+    if not c:
+        return None
+    try:
+        wacht_op_container(c["id"], token)
+    except SystemExit:
+        return None
+    return c["id"]
+
+
+def verhaal(map_, ig_id, account, token, publiceer):
+    import verhaal as tekening
+
+    beelden = slides_zoeken(map_)
+    taal = "fr" if map_.name == "fr" else "nl"
+    jpg = tekening.maak(beelden[0], map_ / "jpg" / "verhaal.jpg", account, taal, len(beelden))
+    if jpg.stat().st_size > MAX_BYTES:
+        fout(f"{jpg.name} is groter dan 8 MB")
+    print(f"Verhaal: {jpg} ({jpg.stat().st_size // 1024} KB)")
+    namen = verhaal_tags(tags_lezen(map_, len(beelden)))
+    print("  vermeld: " + (", ".join(f"@{n}" for n in namen) or "niemand"))
+    if not publiceer:
+        print("Proefdraai: verhaal in orde, niets geplaatst.")
+        return
+    basis = os.environ.get("BEELD_BASIS_URL", "").rstrip("/")
+    url = f"{basis}/jpg/{jpg.name}" if basis else litterbox(jpg)
+    wacht_op_url(url)
+    container = verhaal_container(ig_id, token, url, namen)
+    if not container and namen:
+        print("  verhaal met tags geweigerd: opnieuw zonder tags")
+        container = verhaal_container(ig_id, token, url, [])
+    if not container:
+        fout("Instagram weigerde het verhaal")
+    post = api("POST", f"{ig_id}/media_publish", token, creation_id=container)
+    link = f"id {post['id']}"
+    try:  # het verhaal staat al online: een fout bij de link mag niets meer doen mislukken
+        link = api("GET", post["id"], token, fields="permalink").get("permalink") or link
+    except (SystemExit, OSError):
+        pass
+    print(f"Verhaal geplaatst: {link}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("postmap")
     ap.add_argument("--alleen-sleutel", action="store_true", help="alleen controleren of de sleutel werkt")
     ap.add_argument("--accounts", action="store_true", help="Instagram-accounts tonen waar de sleutel bij kan")
     ap.add_argument("--publiceer", action="store_true", help="echt posten (zonder: alleen proefdraai)")
+    ap.add_argument("--verhaal", action="store_true", help="het verhaal (story) bij deze post, niet de post zelf")
     args = ap.parse_args()
 
     token = os.environ.get("INSTAGRAM_TOKEN", "").strip()
@@ -250,6 +313,10 @@ def main():
     ig_id, naam = kies_api(token)
     print(f"Account: @{naam} ({ig_id}) via {API}")
     if args.alleen_sleutel:
+        return
+
+    if args.verhaal:
+        verhaal(map_, ig_id, naam, token, args.publiceer)
         return
 
     beelden = slides_zoeken(map_)
