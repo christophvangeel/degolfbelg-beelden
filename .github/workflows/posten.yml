@@ -15,6 +15,11 @@ on:
         type: choice
         options: [beide, nl, fr]
         default: beide
+      verhaal:
+        description: "Verhaal (story): ja = na de post, nee = geen, alleen = enkel het verhaal bij een post die al online staat"
+        type: choice
+        options: [ja, nee, alleen]
+        default: ja
 
 permissions:
   contents: write
@@ -33,6 +38,7 @@ jobs:
       TOKEN_FR: ${{ secrets.INSTAGRAM_TOKEN_FR }}
       MAP: ${{ inputs.map }}
       TAAL: ${{ inputs.taal }}
+      VERHAAL: ${{ inputs.verhaal || 'ja' }}
       IG_ID_NL: "17841473592750541"
       # Id van @degolfbelg_fr (te overschrijven met de repo-variabele IG_USER_ID_FR).
       IG_ID_FR: ${{ vars.IG_USER_ID_FR || '17841463798141550' }}
@@ -43,6 +49,20 @@ jobs:
         id: talen
         run: |
           talen=""
+          if [ "$VERHAAL" = alleen ]; then
+            for t in nl fr; do
+              if [ "$TAAL" != beide ] && [ "$TAAL" != "$t" ]; then continue; fi
+              if [ "$t" = nl ]; then d="$MAP"; else d="$MAP/fr"; fi
+              if [ ! -s "$d/gepost.txt" ]; then echo "::notice::$t: de post staat nog niet online, dus geen verhaal"
+              elif [ -f "$d/verhaal.txt" ]; then echo "::notice::$t: verhaal is al geplaatst: $(cat "$d/verhaal.txt")"
+              else talen="$talen $t"; fi
+            done
+            talen=$(echo $talen)
+            if [ -z "$talen" ]; then echo "::error::Geen verhaal te plaatsen"; exit 1; fi
+            echo "Verhaal voor: $talen"
+            echo "lijst=$talen" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$TAAL" != fr ]; then
             if [ -f "$MAP/gepost.txt" ]; then
               echo "::notice::NL staat al online: $(cat "$MAP/gepost.txt")"
@@ -73,7 +93,8 @@ jobs:
           for t in $TALEN; do
             if [ "$t" = nl ]; then d="$MAP"; id="$IG_ID_NL"; tok="$INSTAGRAM_TOKEN"; else d="$MAP/fr"; id="$IG_ID_FR"; tok="${TOKEN_FR:-$INSTAGRAM_TOKEN}"; fi
             echo "===== $t: $d ====="
-            INSTAGRAM_TOKEN="$tok" IG_USER_ID="$id" python3 instagram_post.py "$d"
+            if [ "$VERHAAL" != alleen ]; then INSTAGRAM_TOKEN="$tok" IG_USER_ID="$id" python3 instagram_post.py "$d"; fi
+            if [ "$VERHAAL" != nee ]; then INSTAGRAM_TOKEN="$tok" IG_USER_ID="$id" python3 instagram_post.py "$d" --verhaal; fi
           done
       - name: JPEG's openbaar zetten
         if: ${{ inputs.publiceer }}
@@ -98,11 +119,28 @@ jobs:
           for t in $TALEN; do
             if [ "$t" = nl ]; then d="$MAP"; id="$IG_ID_NL"; tok="$INSTAGRAM_TOKEN"; else d="$MAP/fr"; id="$IG_ID_FR"; tok="${TOKEN_FR:-$INSTAGRAM_TOKEN}"; fi
             echo "===== $t: $d ====="
-            INSTAGRAM_TOKEN="$tok" IG_USER_ID="$id" BEELD_BASIS_URL="$BASIS/$d" python3 instagram_post.py "$d" --publiceer | tee uitvoer.txt
-            test "${PIPESTATUS[0]}" -eq 0
-            # Meteen bewaren, zodat een fout bij de volgende taal deze post nooit opnieuw laat posten.
-            grep '^Gepost:' uitvoer.txt | sed 's/^Gepost: //' > "$d/gepost.txt"
-            git add "$d/gepost.txt"
-            git commit -m "Gepost ($t): $d"
-            git push
+            if [ "$VERHAAL" != alleen ]; then
+              INSTAGRAM_TOKEN="$tok" IG_USER_ID="$id" BEELD_BASIS_URL="$BASIS/$d" python3 instagram_post.py "$d" --publiceer | tee uitvoer.txt
+              test "${PIPESTATUS[0]}" -eq 0
+              # Meteen bewaren, zodat een fout bij de volgende taal deze post nooit opnieuw laat posten.
+              grep '^Gepost:' uitvoer.txt | sed 's/^Gepost: //' > "$d/gepost.txt"
+              git add "$d/gepost.txt"
+              git commit -m "Gepost ($t): $d"
+              git push
+            fi
+            if [ "$VERHAAL" != nee ]; then
+              # Lukt het verhaal niet, dan blijft de post gewoon staan: waarschuwen en verdergaan.
+              if INSTAGRAM_TOKEN="$tok" IG_USER_ID="$id" BEELD_BASIS_URL="$BASIS/$d" python3 instagram_post.py "$d" --verhaal --publiceer > verhaal_uitvoer.txt 2>&1; then
+                cat verhaal_uitvoer.txt
+                grep '^Verhaal geplaatst:' verhaal_uitvoer.txt | sed 's/^Verhaal geplaatst: //' > "$d/verhaal.txt"
+                git add "$d/verhaal.txt"
+                git commit -m "Verhaal ($t): $d"
+                git push
+              else
+                cat verhaal_uitvoer.txt
+                echo "::warning::$t: het verhaal is niet geplaatst. Opnieuw proberen: verhaal = alleen"
+                mislukt=1
+              fi
+            fi
           done
+          if [ "$VERHAAL" = alleen ] && [ -n "$mislukt" ]; then exit 1; fi

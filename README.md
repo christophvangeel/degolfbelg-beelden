@@ -25,6 +25,17 @@ GitHub-app → deze repo → **Actions** → **Instagram posten** → **Run work
 
 Zolang `IG_USER_ID_FR` (variabele) en `INSTAGRAM_TOKEN_FR` (secret) allebei ontbreken, post `beide` alleen in het Nederlands.
 
+## Verhaal (story)
+
+Bij elke post komt automatisch een verhaal van 1080x1920: slide 1 met "Nieuwe post" en het account, met alle spelers uit
+`tags.json` vermeld (max. 20). Een verhaal kan via de API geen link, poll of locatie krijgen.
+
+- Input `verhaal`: `ja` (standaard, meteen na de post), `nee`, of `alleen` (enkel het verhaal, bij een post die al online staat).
+- De proefdraai tekent `jpg/verhaal.jpg` mee. Zelf bekijken: `python3 verhaal.py <postmap> /tmp/verhaal.jpg <account>`.
+- Weigert Instagram de tags, dan komt het verhaal er zonder. Lukt het verhaal niet, dan blijft de post staan en geeft de
+  run een waarschuwing. Geplaatst = link in `verhaal.txt`, zo komt hetzelfde verhaal nooit twee keer online.
+- Eigen beeld: zet `verhaal.png` (1080x1920) in de postmap. Kleuren staan in `verhaal.json`.
+
 ## Frans account @degolfbelg_fr koppelen
 
 Zoals bij @degolfbelg (Unified login, zonder Facebook-pagina):
