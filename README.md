@@ -27,11 +27,11 @@ Zolang `IG_USER_ID_FR` (variabele) en `INSTAGRAM_TOKEN_FR` (secret) allebei ontb
 
 ## Verhaal (story)
 
-Bij elke post komt automatisch een verhaal van 1080x1920: slide 1 op een effen achtergrond, zonder extra tekst, met alle
+Alleen als Christoph erom vraagt, komt er bij een post ook een verhaal van 1080x1920: slide 1 op een effen achtergrond, zonder extra tekst, met alle
 spelers uit `tags.json` vermeld (max. 20). Een verhaal kan via de API geen link, poll of locatie krijgen.
 
-- Input `verhaal`: `ja` (standaard, meteen na de post), `nee`, of `alleen` (enkel het verhaal, bij een post die al online staat).
-- De proefdraai tekent `jpg/verhaal.jpg` mee. Zelf bekijken: `python3 verhaal.py <postmap> /tmp/verhaal.jpg`.
+- Input `verhaal`: `nee` (standaard), `ja` (meteen na de post), of `alleen` (enkel het verhaal, bij een post die al online staat).
+- Met `ja` of `alleen` tekent de proefdraai `jpg/verhaal.jpg` mee. Zelf bekijken: `python3 verhaal.py <postmap> /tmp/verhaal.jpg`.
 - Weigert Instagram de tags, dan komt het verhaal er zonder. Lukt het verhaal niet, dan blijft de post staan en geeft de
   run een waarschuwing. Geplaatst = link in `verhaal.txt`, zo komt hetzelfde verhaal nooit twee keer online.
 - Eigen beeld: zet `verhaal.png` (1080x1920) in de postmap. Kleuren staan in `verhaal.json`.
